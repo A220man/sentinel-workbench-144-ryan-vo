@@ -25,12 +25,16 @@ Tests: `backend/tests/conftest.py`, `backend/tests/test_models.py`, `backend/tes
 
 ### auth-oidc — OIDC authentication with Keycloak
 
-Status: planned
+Status: in_progress
 
 Acceptance:
 - Login/logout flow works
 - Protected API endpoints
 - Roles: viewer, operator, admin
+
+Implementation: `backend/app/api/routes/auth.py - OIDC callback with token exchange`
+
+Tests: `backend/tests/test_api.py - OIDC authentication tests`
 
 ### agent-sessions — Agent session management (CRUD + Inbox)
 
