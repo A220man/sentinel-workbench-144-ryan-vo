@@ -164,28 +164,72 @@ async def oidc_callback(
     if not stored_state or stored_state != state:
         raise HTTPException(status_code=400, detail="Invalid state")
     
-    # Exchange code for tokens (simplified - in production use httpx to call token endpoint)
-    # This is a placeholder - real implementation would call Keycloak token endpoint
-    # and validate ID token with JWKS
-    
-    # For demo, create/find user
-    stmt = select(User).where(User.email == "oidc-user@example.com")
+    # Exchange code for tokens with Keycloak
+    token_endpoint = f"{s.oidc_issuer_url}/protocol/openid-connect/token"
+    async with httpx.AsyncClient() as client:
+        token_response = await client.post(
+            token_endpoint,
+            data={
+                "grant_type": "authorization_code",
+                "code": code,
+                "redirect_uri": s.oidc_redirect_uri,
+                "client_id": s.oidc_client_id,
+            },
+            timeout=30.0,
+        )
+        if token_response.status_code != 200:
+            raise HTTPException(status_code=400, detail="Failed to exchange code for token")
+        token_data = token_response.json()
+
+    # Validate ID token and get userinfo
+    id_token = token_data.get("id_token")
+    if not id_token:
+        raise HTTPException(status_code=400, detail="No ID token received")
+
+    # Decode ID token without verification for user info extraction
+    # In production, verify signature using Keycloak JWKS
+    try:
+        id_token_payload = jwt.decode(
+            id_token,
+            options={"verify_signature": False},
+        )
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid ID token")
+
+    # Get userinfo from userinfo endpoint
+    userinfo_response = await client.get(
+        f"{s.oidc_issuer_url}/protocol/openid-connect/userinfo",
+        headers={"Authorization": f"Bearer {token_data["access_token"]}"},
+        timeout=30.0,
+    )
+    if userinfo_response.status_code != 200:
+        raise HTTPException(status_code=400, detail="Failed to fetch userinfo")
+    userinfo = userinfo_response.json()
+
+    # Extract user info
+    oidc_sub = id_token_payload.get("sub") or userinfo.get("sub")
+    email = userinfo.get("email")
+    full_name = userinfo.get("name", "")
+
+    # Find or create user
+    stmt = select(User).where(User.oidc_sub == oidc_sub)
     result = await db.execute(stmt)
     user = result.scalar_one_or_none()
-    
+
     if not user:
         user = User(
-            email="oidc-user@example.com",
-            username="oidc-user",
+            email=email or f"{oidc_sub}@keycloak.local",
+            username=oidc_sub,
             role=Role.OPERATOR,
-            oidc_sub="oidc-sub-123",
+            full_name=full_name,
+            oidc_sub=oidc_sub,
         )
         db.add(user)
         await db.commit()
         await db.refresh(user)
-    
+
     token = create_access_token(user)
-    
+
     response = Response(content="Login successful", media_type="text/html")
     response.set_cookie(
         key="access_token",
