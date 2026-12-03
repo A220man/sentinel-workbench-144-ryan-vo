@@ -414,3 +414,62 @@ class TestPrivacyService:
         assert response.status_code == 200
         data = response.json()
         assert data["matches_count"] >= 1
+
+
+
+class TestOIDCEndpoints:
+    """Tests for OIDC authentication endpoints."""
+
+    @pytest.mark.asyncio
+    async def test_oidc_login_returns_400_when_disabled(self, client: AsyncClient):
+        """GET /api/auth/oidc/login returns 400 when OIDC is disabled."""
+        response = await client.get("/api/auth/oidc/login")
+        assert response.status_code == 400
+        data = response.json()
+        assert "OIDC not enabled" in data["detail"]
+
+    @pytest.mark.asyncio
+    async def test_oidc_login_returns_url_when_enabled(self, client: AsyncClient, monkeypatch):
+        """GET /api/auth/oidc/login returns authorization URL when OIDC is enabled."""
+        import os
+        os.environ["OIDC_ENABLED"] = "true"
+        from app.core.config import clear_settings_cache
+        clear_settings_cache()
+        response = await client.get("/api/auth/oidc/login")
+        assert response.status_code == 200
+        data = response.json()
+        assert "authorization_url" in data
+        assert data["authorization_url"].startswith("http://localhost:8080/realms/sentinel/protocol/openid-connect/auth")
+        assert "client_id=" in data["authorization_url"]
+        assert "redirect_uri=" in data["authorization_url"]
+        assert "state=" in data["authorization_url"]
+        assert "nonce=" in data["authorization_url"]
+
+    @pytest.mark.asyncio
+    async def test_oidc_logout_clears_session(self, client: AsyncClient):
+        """GET /api/auth/oidc/logout clears session and returns logout URL."""
+        response = await client.get("/api/auth/oidc/logout")
+        assert response.status_code == 200
+        data = response.json()
+        assert "logout_url" in data
+        assert "protocol/openid-connect/logout" in data["logout_url"]
+
+    @pytest.mark.asyncio
+    async def test_oidc_callback_mocked(self, client: AsyncClient, mocker):
+        """GET /api/auth/oidc/callback with mocked Keycloak response."""
+        from unittest.mock import patch
+        mock_token_data = {
+            "access_token": "mock_access_token",
+            "id_token": "mock_id_token.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZCI6ImFkbWluIiwiaWF0IjoxNTE2NTUyMzAyLCJleHAiOjE1MTY1NTY5MDAsImF1ZCI6ImF1dGhvcml0aW1lLWF1dGhvcml0aW1lIn0.mock_sig",
+            "token_type": "Bearer",
+            "expires_in": 3600,
+        }
+        mock_userinfo = {"sub": "user123", "email": "user@example.com", "name": "Test User"}
+        mock_post = mocker.patch("app.api.routes.auth.AsyncClient.post")
+        mock_post.return_value.status_code = 200
+        mock_post.return_value.json.return_value = mock_token_data
+        mock_get = mocker.patch("app.api.routes.auth.AsyncClient.get")
+        mock_get.return_value.status_code = 200
+        mock_get.return_value.json.return_value = mock_userinfo
+        response = await client.get("/api/auth/oidc/callback?code=test_code&state=test_state")
+        assert response.status_code in (200, 307, 303)

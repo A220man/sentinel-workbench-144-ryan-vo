@@ -4,6 +4,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from pydantic import BaseModel
+from httpx import AsyncClient
 from typing import Optional
 from jose import jwt, JWTError
 from datetime import datetime, timezone, timedelta
@@ -166,7 +167,7 @@ async def oidc_callback(
     
     # Exchange code for tokens with Keycloak
     token_endpoint = f"{s.oidc_issuer_url}/protocol/openid-connect/token"
-    async with httpx.AsyncClient() as client:
+    async with AsyncClient() as client:
         token_response = await client.post(
             token_endpoint,
             data={
@@ -199,7 +200,7 @@ async def oidc_callback(
     # Get userinfo from userinfo endpoint
     userinfo_response = await client.get(
         f"{s.oidc_issuer_url}/protocol/openid-connect/userinfo",
-        headers={"Authorization": f"Bearer {token_data["access_token"]}"},
+        headers={"Authorization": f"Bearer {token_data['access_token']}"},
         timeout=30.0,
     )
     if userinfo_response.status_code != 200:
