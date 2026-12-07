@@ -25,7 +25,7 @@ Tests: `backend/tests/conftest.py`, `backend/tests/test_models.py`, `backend/tes
 
 ### auth-oidc — OIDC authentication with Keycloak
 
-Status: in_progress
+Status: done
 
 Acceptance:
 - Login/logout flow works

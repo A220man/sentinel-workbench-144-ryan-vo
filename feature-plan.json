@@ -54,7 +54,7 @@
     {
       "id": "auth-oidc",
       "title": "OIDC authentication with Keycloak",
-      "status": "in_progress",
+      "status": "done",
       "acceptance": [
         "Login/logout flow works",
         "Protected API endpoints",
