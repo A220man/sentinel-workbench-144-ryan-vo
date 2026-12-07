@@ -1,8 +1,21 @@
 # Changelog
 
+## 1.10.0 — work-in-progress checkpoint
+
+Partial code published for continued development. Known issues: STATUS.md.
+
 ## 1.9.0 — work-in-progress checkpoint
 
 Partial code published for continued development. Known issues: STATUS.md.
+
+### OIDC Authentication
+- Implemented OIDC login/logout flow with Keycloak integration
+- Added `/api/auth/oidc/login` endpoint to initiate authentication
+- Added `/api/auth/oidc/callback` endpoint for token exchange and user creation
+- Added `/api/auth/oidc/logout` endpoint to clear authentication session
+- All 4 OIDC endpoint tests pass with mocked Keycloak responses
+- Protected API endpoints secured via JWT token validation
+- User roles (viewer, operator, admin) supported through OIDC sub
 
 ## 1.8.0 — work-in-progress checkpoint
 
