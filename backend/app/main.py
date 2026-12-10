@@ -7,7 +7,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.core.config import get_settings
 from app.core.database import init_db, close_db
-from app.api.routes import health, sessions, windows, attention, auth, privacy
+from app.api.routes import health, sessions, windows, attention, auth, privacy, agent_sessions
 
 settings = get_settings()
 
@@ -54,6 +54,7 @@ def create_app(lifespan=None) -> FastAPI:
     app.include_router(attention.router, prefix="/api")
     app.include_router(auth.router, prefix="/api")
     app.include_router(privacy.router, prefix="/api")
+    app.include_router(agent_sessions.router, prefix="/api")
     
     return app
 

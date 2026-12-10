@@ -113,3 +113,18 @@ class AttentionItem(Base):
     
     def __repr__(self) -> str:
         return f"<AttentionItem(id={self.id}, window_id={self.window_id}, kind={self.kind}, title='{self.title}')>"
+
+
+class AgentSession(Base):
+    """Agent session model - tracks an agent's association with a session and its state."""
+    __tablename__ = "agent_sessions"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    agent_id = Column(String(255), nullable=False, index=True)
+    session_id = Column(Integer, ForeignKey("sessions.id", ondelete="SET NULL"), nullable=True, index=True)
+    state = Column(Enum(AgentState), nullable=False, default=AgentState.UNKNOWN, index=True)
+    last_seen = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), index=True)
+    version = Column(String(64), nullable=True, default="1.0")
+    
+    def __repr__(self) -> str:
+        return f"<AgentSession(id={self.id}, agent_id='{self.agent_id}', session_id={self.session_id}, state={self.state})>"
