@@ -38,12 +38,16 @@ Tests: `backend/tests/test_api.py - OIDC authentication tests`
 
 ### agent-sessions — Agent session management (CRUD + Inbox)
 
-Status: planned
+Status: in_progress
 
 Acceptance:
 - Create/list/get/update/delete agent sessions
 - Inbox with attention items
 - Agent state tracking
+
+Implementation: `backend/app/models/session.py - AgentSession model`, `backend/app/api/routes/agent_sessions.py - API routes`, `backend/app/main.py - Router inclusion`
+
+Tests: `backend/tests/test_api.py - Agent session tests`
 
 ### privacy-mode — Privacy mode for masking sensitive text
 

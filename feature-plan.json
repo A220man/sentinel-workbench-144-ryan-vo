@@ -70,14 +70,20 @@
     {
       "id": "agent-sessions",
       "title": "Agent session management (CRUD + Inbox)",
-      "status": "planned",
+      "status": "in_progress",
       "acceptance": [
         "Create/list/get/update/delete agent sessions",
         "Inbox with attention items",
         "Agent state tracking"
       ],
-      "implementation": [],
-      "tests": []
+      "implementation": [
+        "backend/app/models/session.py - AgentSession model",
+        "backend/app/api/routes/agent_sessions.py - API routes",
+        "backend/app/main.py - Router inclusion"
+      ],
+      "tests": [
+        "backend/tests/test_api.py - Agent session tests"
+      ]
     },
     {
       "id": "privacy-mode",
