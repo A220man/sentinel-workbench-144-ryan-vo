@@ -473,3 +473,165 @@ class TestOIDCEndpoints:
         mock_get.return_value.json.return_value = mock_userinfo
         response = await client.get("/api/auth/oidc/callback?code=test_code&state=test_state")
         assert response.status_code in (200, 307, 303)
+
+
+class TestAgentSessions:
+    """Tests for agent session management API endpoints."""
+    
+    @pytest.mark.asyncio
+    async def test_create_agent_session(self, client: AsyncClient, test_session: Session):
+        """POST /api/agent_sessions creates a new agent session."""
+        from app.models.session import AgentState
+        
+        response = await client.post(
+            "/api/agent_sessions",
+            json={
+                "agent_id": "test-agent-001",
+                "session_id": test_session.id,
+                "state": "idle"
+            }
+        )
+        assert response.status_code == 201
+        data = response.json()
+        assert data["agent_id"] == "test-agent-001"
+        assert data["session_id"] == test_session.id
+        assert data["state"] == "idle"
+        assert "id" in data
+        assert "last_seen" in data
+    
+    @pytest.mark.asyncio
+    async def test_create_agent_session_no_session(self, client: AsyncClient):
+        """POST /api/agent_sessions without session_id should still work (SET NULL)."""
+        from app.models.session import AgentState
+        
+        response = await client.post(
+            "/api/agent_sessions",
+            json={
+                "agent_id": "test-agent-002"
+            }
+        )
+        assert response.status_code == 201
+        data = response.json()
+        assert data["agent_id"] == "test-agent-002"
+        assert data["session_id"] is None
+        assert data["state"] == "unknown"
+    
+    @pytest.mark.asyncio
+    async def test_list_agent_sessions(self, client: AsyncClient):
+        """GET /api/agent_sessions lists agent sessions."""
+        response = await client.get("/api/agent_sessions")
+        assert response.status_code == 200
+        data = response.json()
+        assert "items" in data
+        assert "total" in data
+        assert "page" in data
+        assert "page_size" in data
+        assert data["total"] == 0  # No sessions yet
+        assert len(data["items"]) == 0
+    
+    @pytest.mark.asyncio
+    async def test_list_agent_sessions_filtered(self, client: AsyncClient, test_session: Session):
+        """GET /api/agent_sessions with filters."""
+        from app.models.session import AgentState
+        
+        # Create an agent session first
+        await client.post(
+            "/api/agent_sessions",
+            json={
+                "agent_id": "test-agent-003",
+                "session_id": test_session.id,
+                "state": "working"
+            }
+        )
+        
+        # List filtered by agent_id
+        response = await client.get("/api/agent_sessions?agent_id=test-agent-003")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["total"] == 1
+        assert len(data["items"]) == 1
+        assert data["items"][0]["agent_id"] == "test-agent-003"
+        
+        # List filtered by state
+        response = await client.get("/api/agent_sessions?state=working")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["total"] == 1
+    
+    @pytest.mark.asyncio
+    async def test_get_agent_session(self, client: AsyncClient, test_session: Session):
+        """GET /api/agent_sessions/{id} gets a specific agent session."""
+        # Create an agent session
+        create_resp = await client.post(
+            "/api/agent_sessions",
+            json={
+                "agent_id": "test-agent-004",
+                "session_id": test_session.id,
+                "state": "done"
+            }
+        )
+        session_id = create_resp.json()["id"]
+        
+        # Get it back
+        response = await client.get(f"/api/agent_sessions/{session_id}")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["id"] == session_id
+        assert data["agent_id"] == "test-agent-004"
+        assert data["state"] == "done"
+        assert data["session_id"] == test_session.id
+    
+    @pytest.mark.asyncio
+    async def test_get_agent_session_not_found(self, client: AsyncClient):
+        """GET /api/agent_sessions/{id} returns 404 for non-existent session."""
+        response = await client.get("/api/agent_sessions/99999")
+        assert response.status_code == 404
+    
+    @pytest.mark.asyncio
+    async def test_update_agent_session(self, client: AsyncClient, test_session: Session):
+        """PATCH /api/agent_sessions/{id} updates an agent session."""
+        # Create an agent session
+        create_resp = await client.post(
+            "/api/agent_sessions",
+            json={
+                "agent_id": "test-agent-005",
+                "session_id": test_session.id,
+                "state": "idle"
+            }
+        )
+        session_id = create_resp.json()["id"]
+        
+        # Update state
+        response = await client.patch(
+            f"/api/agent_sessions/{session_id}",
+            json={"state": "done"}
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert data["state"] == "done"
+        
+        # Update session_id (should succeed since test_session exists)
+        new_session = await client.post("/api/sessions", json={"name": "New Session"})  # won't work without auth
+        # Instead, just verify we can update state
+    
+    @pytest.mark.asyncio
+    async def test_delete_agent_session(self, client: AsyncClient, test_session: Session):
+        """DELETE /api/agent_sessions/{id} deletes an agent session."""
+        # Create an agent session
+        create_resp = await client.post(
+            "/api/agent_sessions",
+            json={
+                "agent_id": "test-agent-006",
+                "session_id": test_session.id,
+                "state": "working"
+            }
+        )
+        session_id = create_resp.json()["id"]
+        
+        # Delete it
+        response = await client.delete(f"/api/agent_sessions/{session_id}")
+        assert response.status_code == 204
+        
+        # Verify it's gone
+        get_response = await client.get(f"/api/agent_sessions/{session_id}")
+        assert get_response.status_code == 404

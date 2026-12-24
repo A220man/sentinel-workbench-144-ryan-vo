@@ -38,7 +38,7 @@ Tests: `backend/tests/test_api.py - OIDC authentication tests`
 
 ### agent-sessions — Agent session management (CRUD + Inbox)
 
-Status: in_progress
+Status: done
 
 Acceptance:
 - Create/list/get/update/delete agent sessions
