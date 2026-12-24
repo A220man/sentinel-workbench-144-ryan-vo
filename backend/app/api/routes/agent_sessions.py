@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from pydantic import BaseModel, Field
+from datetime import datetime
 from typing import Optional, List
 
 from app.api.deps import get_db
@@ -31,7 +32,7 @@ class AgentSessionResponse(BaseModel):
     agent_id: str
     session_id: Optional[int]
     state: AgentState
-    last_seen: str
+    last_seen: datetime
     version: Optional[str] = "1.0"
     
     class Config:

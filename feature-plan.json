@@ -70,7 +70,7 @@
     {
       "id": "agent-sessions",
       "title": "Agent session management (CRUD + Inbox)",
-      "status": "in_progress",
+      "status": "done",
       "acceptance": [
         "Create/list/get/update/delete agent sessions",
         "Inbox with attention items",
