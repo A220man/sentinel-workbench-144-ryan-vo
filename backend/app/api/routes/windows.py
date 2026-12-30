@@ -17,6 +17,7 @@ class WindowCreate(BaseModel):
     """Window creation request."""
     session_id: int
     workspace: int = Field(default=1, ge=1, le=9)
+    space: Optional[str] = Field(None, max_length=255)
     index: int = Field(default=0, ge=0)
     title: Optional[str] = Field(None, max_length=255)
     command: Optional[str] = None
@@ -28,6 +29,7 @@ class WindowUpdate(BaseModel):
     title: Optional[str] = Field(None, max_length=255)
     command: Optional[str] = None
     cwd: Optional[str] = Field(None, max_length=512)
+    space: Optional[str] = Field(None, max_length=255)
     agent_state: Optional[AgentState] = None
     quiet: Optional[bool] = None
 
@@ -37,6 +39,7 @@ class WindowResponse(BaseModel):
     id: int
     session_id: int
     workspace: int
+    space: Optional[str] = None
     index: int
     title: Optional[str]
     command: Optional[str]
