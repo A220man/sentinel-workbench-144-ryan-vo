@@ -50,6 +50,7 @@ class Window(Base):
     id = Column(Integer, primary_key=True, index=True)
     session_id = Column(Integer, ForeignKey("sessions.id", ondelete="CASCADE"), nullable=False, index=True)
     workspace = Column(Integer, nullable=False, default=1)
+    space = Column(String(255), nullable=True, index=True, default='')
     index = Column(Integer, nullable=False, default=0)
     title = Column(String(255), nullable=True)
     command = Column(Text, nullable=True)
